@@ -145,6 +145,10 @@ void InitConfig() {
         DEBUG_FUNCTION_LINE_ERR("Failed to GetOrStoreDefault value %s (%d)", WUPSStorageAPI::GetStatusStr(storageRes).data(), storageRes);
     }
 
+    if ((storageRes = WUPSStorageAPI::GetOrStoreDefault(DELAY_CONFIG_STRING, gScreenshotDelay, DELAY_CONFIG_DEFAULT)) != WUPS_STORAGE_ERROR_SUCCESS) {
+        DEBUG_FUNCTION_LINE_ERR("Failed to GetOrStoreDefault value %s (%d)", WUPSStorageAPI::GetStatusStr(storageRes).data(), storageRes);
+    }
+
     if ((storageRes = WUPSStorageAPI::SaveStorage()) != WUPS_STORAGE_ERROR_SUCCESS) {
         DEBUG_FUNCTION_LINE_ERR("Failed to save storage %s (%d)", WUPSStorageAPI::GetStatusStr(storageRes).data(), storageRes);
     }
@@ -188,6 +192,11 @@ void InitConfig() {
         gQuality = 10;
     } else if (gQuality > 100) {
         gQuality = 100;
+    }
+    if (gScreenshotDelay < 0) {
+        gScreenshotDelay = 0;
+    } else if (gScreenshotDelay > 10) {
+        gScreenshotDelay = 10;
     }
 
     NotificationModule_SetDefaultValue(NOTIFICATION_MODULE_NOTIFICATION_TYPE_INFO, NOTIFICATION_MODULE_DEFAULT_OPTION_KEEP_UNTIL_SHOWN, false);
@@ -240,6 +249,19 @@ void integerRangeItemCallback(ConfigItemIntegerRange *item, int32_t newValue) {
             WUPSStorageError err;
             if ((err = WUPSStorageAPI::Store(item->identifier, gQuality)) != WUPS_STORAGE_ERROR_SUCCESS) {
                 DEBUG_FUNCTION_LINE_ERR("Failed to store item %s (newValue: %d): %s", item->identifier, gQuality, WUPSStorageAPI::GetStatusStr(err).data());
+            }
+        } else if (std::string_view(item->identifier) == DELAY_CONFIG_STRING) {
+            gScreenshotDelay = newValue;
+
+            if (gScreenshotDelay < 0) {
+                gScreenshotDelay = 0;
+            } else if (gScreenshotDelay > 10) {
+                gScreenshotDelay = 10;
+            }
+
+            WUPSStorageError err;
+            if ((err = WUPSStorageAPI::Store(item->identifier, gScreenshotDelay)) != WUPS_STORAGE_ERROR_SUCCESS) {
+                DEBUG_FUNCTION_LINE_ERR("Failed to store item %s (newValue: %d): %s", item->identifier, gScreenshotDelay, WUPSStorageAPI::GetStatusStr(err).data());
             }
         }
     }
@@ -327,6 +349,12 @@ WUPSConfigAPICallbackStatus ConfigMenuOpenedCallback(WUPSConfigCategoryHandle ro
                                                "Check ReservedBit for taking screenshots",
                                                RESERVED_BIT_USAGE_CONFIG_DEFAULT, gReservedBitUsage,
                                                &boolItemCallback));
+
+        root.add(WUPSConfigItemIntegerRange::Create(DELAY_CONFIG_STRING,
+                                                    "Screenshot delay (seconds)",
+                                                    DELAY_CONFIG_DEFAULT, gScreenshotDelay,
+                                                    0, 10,
+                                                    &integerRangeItemCallback));
 
     } catch (std::exception &e) {
         OSReport("Exception: %s\n", e.what());

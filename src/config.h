@@ -7,6 +7,7 @@
 #define SCREEN_CONFIG_DEFAULT                 IMAGE_SOURCE_TV_AND_DRC
 #define BUTTON_COMBO_CONFIG_DEFAULT           ((WUPSButtonCombo_Buttons) (WUPS_BUTTON_COMBO_BUTTON_TV | WUPS_BUTTON_COMBO_BUTTON_LEFT))
 #define RESERVED_BIT_USAGE_CONFIG_DEFAULT     true
+#define DELAY_CONFIG_DEFAULT                  0
 
 #define ENABLED_CONFIG_STRING                 "enabled"
 #define BUTTON_COMBO_LEGACY_CONFIG_STRING     "buttonCombo"
@@ -15,6 +16,7 @@
 #define QUALITY_CONFIG_STRING                 "quality"
 #define SCREEN_CONFIG_STRING                  "screen"
 #define RESERVED_BIT_USAGE_CONFIG_STRING      "reservedBitUsage"
+#define DELAY_CONFIG_STRING                   "screenshotDelay"
 #define BUTTON_COMBO_INFO_SHOWN_CONFIG_STRING "buttonComboInfoShown"
 
 void InitConfig();

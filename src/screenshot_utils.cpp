@@ -29,26 +29,33 @@ namespace {
         gNotAvailableNotificationDisplayed = false;
         OSMemoryBarrier();
     }
-} // namespace
 
-void RequestScreenshot() {
-    if (!gEnabled) {
-        return;
-    }
-    NotificationModuleStatus err;
-    if (gBlockScreenshots) {
-        if (!gNotAvailableNotificationDisplayed) {
-            if ((err = NotificationModule_AddErrorNotificationWithCallback("Screenshots not available at the moment.",
-                                                                           NotAvailableCallback,
-                                                                           nullptr)) != NOTIFICATION_MODULE_RESULT_SUCCESS) {
-                DEBUG_FUNCTION_LINE_ERR("Failed to display \"Screenshots not available at the moment.\" notification");
-                DEBUG_FUNCTION_LINE_ERR("Error: %s,", NotificationModule_GetStatusStr(err));
-                return;
+    void FinishCountdownNotification() {
+        if (gCountdownNotificationHandle != 0) {
+            NotificationModuleStatus err;
+            if ((err = NotificationModule_FinishDynamicNotification(gCountdownNotificationHandle, 0.5f)) != NOTIFICATION_MODULE_RESULT_SUCCESS) {
+                DEBUG_FUNCTION_LINE_ERR("Failed to finish countdown notification: %s", NotificationModule_GetStatusStr(err));
             }
-
-            gNotAvailableNotificationDisplayed = true;
+            gCountdownNotificationHandle = 0;
         }
-    } else {
+        gCountdownNotificationLastShown = 0;
+    }
+
+    void UpdateCountdownNotification(int32_t secondsLeft) {
+        if (gCountdownNotificationHandle == 0 || secondsLeft == gCountdownNotificationLastShown) {
+            return;
+        }
+        auto text = string_format("\ue01e Screenshot in %d...", secondsLeft);
+        NotificationModuleStatus err;
+        if ((err = NotificationModule_UpdateDynamicNotificationText(gCountdownNotificationHandle, text.c_str())) != NOTIFICATION_MODULE_RESULT_SUCCESS) {
+            DEBUG_FUNCTION_LINE_ERR("Failed to update countdown notification: %s", NotificationModule_GetStatusStr(err));
+        }
+        gCountdownNotificationLastShown = secondsLeft;
+        OSMemoryBarrier();
+    }
+
+    void StartScreenshotRequest() {
+        NotificationModuleStatus err;
         OSCalendarTime time;
         OSTicksToCalendarTime(OSGetTime(), &time);
         if (gImageSource == IMAGE_SOURCE_TV_AND_DRC || gImageSource == IMAGE_SOURCE_TV) {
@@ -92,6 +99,69 @@ void RequestScreenshot() {
         }
         OSMemoryBarrier();
     }
+}
+
+void RequestScreenshot() {
+    if (!gEnabled) {
+        return;
+    }
+    NotificationModuleStatus err;
+    if (gBlockScreenshots) {
+        if (!gNotAvailableNotificationDisplayed) {
+            if ((err = NotificationModule_AddErrorNotificationWithCallback("Screenshots not available at the moment.",
+                                                                           NotAvailableCallback,
+                                                                           nullptr)) != NOTIFICATION_MODULE_RESULT_SUCCESS) {
+                DEBUG_FUNCTION_LINE_ERR("Failed to display \"Screenshots not available at the moment.\" notification");
+                DEBUG_FUNCTION_LINE_ERR("Error: %s,", NotificationModule_GetStatusStr(err));
+                return;
+            }
+
+            gNotAvailableNotificationDisplayed = true;
+        }
+        return;
+    }
+    if (gScreenshotDelay > 0) {
+        if (!gScreenshotPending) {
+            DEBUG_FUNCTION_LINE("Scheduled screenshot in %d seconds", gScreenshotDelay);
+            auto text = string_format("\ue01e Screenshot in %d...", gScreenshotDelay);
+            NotificationModuleStatus err;
+            if ((err = NotificationModule_AddDynamicNotification(text.c_str(), &gCountdownNotificationHandle)) != NOTIFICATION_MODULE_RESULT_SUCCESS) {
+                DEBUG_FUNCTION_LINE_ERR("Failed to display countdown notification: %s", NotificationModule_GetStatusStr(err));
+                gCountdownNotificationHandle = 0;
+            } else {
+                gCountdownNotificationLastShown = gScreenshotDelay;
+            }
+            gScreenshotPendingTime = OSGetTime() + OSSecondsToTicks(gScreenshotDelay);
+            gScreenshotPending     = true;
+            OSMemoryBarrier();
+        }
+        return;
+    }
+    StartScreenshotRequest();
+}
+
+void HandleScreenshotDelay() {
+    if (!gScreenshotPending) {
+        return;
+    }
+    if (!gEnabled) {
+        gScreenshotPending = false;
+        FinishCountdownNotification();
+        OSMemoryBarrier();
+        return;
+    }
+    OSTime now = OSGetTime();
+    if (now >= gScreenshotPendingTime) {
+        gScreenshotPending = false;
+        FinishCountdownNotification();
+        OSMemoryBarrier();
+        StartScreenshotRequest();
+        return;
+    }
+    OSTime remainingTicks = gScreenshotPendingTime - now;
+    OSTime ticksPerSecond = OSSecondsToTicks(1);
+    int32_t secondsLeft   = (int32_t) ((remainingTicks + ticksPerSecond - 1) / ticksPerSecond);
+    UpdateCountdownNotification(secondsLeft);
 }
 
 bool saveTextureAsPicture(const std::string &path, uint8_t *sourceBuffer, uint32_t width, uint32_t height, uint32_t pitch, GX2SurfaceFormat format, ImageOutputFormatEnum outputFormat, bool convertRGBtoSRGB, int quality) {

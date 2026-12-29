@@ -13,4 +13,5 @@ bool saveTextureAsPicture(const std::string &path, uint8_t *sourceBuffer, uint32
 bool takeScreenshot(GX2ColorBuffer *srcBuffer, GX2ScanTarget scanTarget, GX2SurfaceFormat outputBufferSurfaceFormat, ImageOutputFormatEnum outputFormat, int quality, const OSCalendarTime &time);
 
 void RequestScreenshot();
+void HandleScreenshotDelay();
 void InitDRCAttachCallbacks();

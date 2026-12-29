@@ -13,6 +13,7 @@ uint32_t gButtonCombo               = BUTTON_COMBO_CONFIG_DEFAULT;
 int32_t gQuality                    = QUALITY_CONFIG_DEFAULT;
 ImageOutputFormatEnum gOutputFormat = FORMAT_CONFIG_DEFAULT;
 bool gReservedBitUsage              = RESERVED_BIT_USAGE_CONFIG_DEFAULT;
+int32_t gScreenshotDelay            = DELAY_CONFIG_DEFAULT;
 
 std::string gShortNameEn;
 
@@ -35,6 +36,11 @@ bool gCheckIfScreenRendered  = false;
 
 uint32_t gReadySinceFramesTV  = 0;
 uint32_t gReadySinceFramesDRC = 0;
+
+bool gScreenshotPending       = false;
+OSTime gScreenshotPendingTime = 0;
+NotificationModuleHandle gCountdownNotificationHandle = 0;
+int32_t gCountdownNotificationLastShown               = 0;
 
 
 WUPSButtonCombo_ComboHandle gButtonComboHandle(nullptr);

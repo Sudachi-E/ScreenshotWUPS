@@ -24,6 +24,7 @@ extern uint32_t gButtonCombo;
 extern int32_t gQuality;
 extern ImageOutputFormatEnum gOutputFormat;
 extern bool gReservedBitUsage;
+extern int32_t gScreenshotDelay;
 
 extern std::string gShortNameEn;
 
@@ -46,6 +47,11 @@ extern bool gCheckIfScreenRendered;
 
 extern uint32_t gReadySinceFramesTV;
 extern uint32_t gReadySinceFramesDRC;
+
+extern bool gScreenshotPending;
+extern OSTime gScreenshotPendingTime;
+extern NotificationModuleHandle gCountdownNotificationHandle;
+extern int32_t gCountdownNotificationLastShown;
 
 extern WUPSButtonCombo_ComboHandle gButtonComboHandle;
 extern std::forward_list<WUPSButtonComboAPI::ButtonCombo> gButtonComboInstances;

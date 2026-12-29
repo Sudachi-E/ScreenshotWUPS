@@ -28,6 +28,8 @@ Via the plugin config menu (press L, DPAD Down and Minus on the GamePad, Pro Con
       - Determines the quality when saving as JPEG. Lowest possible quality is 10, highest 100.
   - Check ReservedBit for taking screenshots: (Default is true)
       - Enables taking screenshots when the "ReservedBit" on the Pro Controller is set, regardless of the configured button combo. For example this allows to take screenshots with the screenshot button of Switch Pro Controller (when using a compatible [Bloopair](https://github.com/GaryOderNichts/Bloopair) version):
+  - Screenshot delay (seconds): (Default is 0)
+      - Sets a timer before the screenshot is taken. A notification shows the remaining seconds. The possible range is 0 to 10 seconds. With 0 the screenshot is taken immediately.
 
 ## Building
 
